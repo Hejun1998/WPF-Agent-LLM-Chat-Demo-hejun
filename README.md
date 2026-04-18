@@ -324,19 +324,27 @@ dotnet publish -c Release -r win-x64 --self-contained false
 > 💡 **提示**：请将应用截图放入 `screenshots/` 文件夹，然后取消下面图片注释即可显示
 
 ### 主界面
+
 <!-- ![主界面](screenshots/main-interface.png) -->
+
 <img src="screenshots/main-interface.png" alt="主界面" width="800"/>
 
 ### 会话管理
+
 <!-- ![会话管理](screenshots/session-management.png) -->
+
 <img src="screenshots/session-management.png" alt="会话管理" width="800"/>
 
 ### 代码预览
+
 <!-- ![代码预览](screenshots/code-preview.png) -->
+
 <img src="screenshots/code-preview.png" alt="代码预览" width="800"/>
 
 ### 配置管理
+
 <!-- ![配置管理](screenshots/configuration.png) -->
+
 <img src="screenshots/configuration.png" alt="配置管理" width="800"/>
 
 ---
@@ -406,7 +414,7 @@ public Border CreateUserBubble(string content, DateTime timestamp, double maxWid
 ## 📧 联系方式
 
 - **作者**: HeJun
-- **GitHub**: https://github.com/Hejun1998
+- **email：1561520017@qq.com**
 
 ---
 
