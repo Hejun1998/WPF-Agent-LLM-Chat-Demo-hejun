@@ -106,8 +106,8 @@ namespace EmbeddedGPT.Windows.ChatDemo
         private const string LKE_REGION = "ap-guangzhou";
         private const string FIXED_COS_BUCKET = "lke-realtime-1251316161";
         // 腾讯云API密钥 - 请通过配置文件或环境变量设置
-        // private const string TENCENT_SECRET_ID = "your-secret-id-here";
-        // private const string TENCENT_SECRET_KEY = "your-secret-key-here";
+        private const string TENCENT_SECRET_ID = ""; // TODO: 从配置文件读取
+        private const string TENCENT_SECRET_KEY = ""; // TODO: 从配置文件读取
         private const string BOT_BIZ_ID = "1393050942";
         // 核心对象
         private HttpClient _httpClient;
