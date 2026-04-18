@@ -1,0 +1,38 @@
+<Window x:Class="EmbeddedGPT.Windows.Common.ModelEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="模型配置" Height="450" Width="500"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- 模型名称 -->
+        <TextBlock Grid.Row="0" Text="模型名称:" Margin="0,0,0,5"/>
+        <TextBox x:Name="ModelNameTextBox" Grid.Row="1" Margin="0,0,0,15"/>
+
+        <!-- 模型描述 -->
+        <TextBlock Grid.Row="2" Text="模型描述:" Margin="0,0,0,5"/>
+        <TextBox x:Name="DescriptionTextBox" Grid.Row="3" Margin="0,0,0,15" Height="60"
+                 TextWrapping="Wrap" AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+
+        <!-- 模型 URL (必填) -->
+        <TextBlock Grid.Row="4" Text="模型 URL:" Margin="0,0,0,5"/>
+        <TextBox x:Name="UrlTextBox" Grid.Row="5" Margin="0,0,0,15"/>
+
+        <!-- 按钮区域 -->
+        <StackPanel Grid.Row="6" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button Content="确定" Click="OkButton_Click" Padding="20,8" Margin="5" 
+                    Background="#0052D9" Foreground="White"/>
+            <Button Content="取消" Click="CancelButton_Click" Padding="20,8" Margin="5"/>
+        </StackPanel>
+    </Grid>
+</Window>

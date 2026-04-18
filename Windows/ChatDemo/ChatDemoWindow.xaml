@@ -1,0 +1,506 @@
+<Window x:Class="EmbeddedGPT.Windows.ChatDemo.ChatDemoWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d"
+        Title="AI Copilot" Height="700" Width="1200"
+        Background="#F5F7FA" WindowStartupLocation="CenterScreen">
+
+    <Window.Resources>
+        <!-- 会话列表项样式 -->
+        <Style x:Key="SessionItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="Margin" Value="8,2"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Border" 
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#E3F2FD"/>
+                                <Setter TargetName="Border" Property="BorderBrush" Value="#2196F3"/>
+                                <Setter TargetName="Border" Property="BorderThickness" Value="3,0,0,0"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="Background" Value="#F5F5F5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 侧边栏按钮样式 -->
+        <Style x:Key="SidebarButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E0E0E0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 新会话按钮样式 -->
+        <Style x:Key="NewSessionButtonStyle" TargetType="Button">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="12,8"/>
+            <Setter Property="Background" Value="#2196F3"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1976D2"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 消息气泡样式 - 用户 -->
+        <Style x:Key="UserMessageBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="#95EC69"/>
+            <Setter Property="CornerRadius" Value="12,12,2,12"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="MaxWidth" Value="500"/>
+            <Setter Property="Margin" Value="10,5,50,5"/>
+        </Style>
+
+        <!-- 消息气泡样式 - AI -->
+        <Style x:Key="AiMessageBorderStyle" TargetType="Border">
+            <Setter Property="Background" Value="#FFFFFF"/>
+            <Setter Property="CornerRadius" Value="12,12,12,2"/>
+            <Setter Property="Padding" Value="12,10"/>
+            <Setter Property="MaxWidth" Value="500"/>
+            <Setter Property="Margin" Value="50,5,10,5"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect ShadowDepth="1" BlurRadius="4" Opacity="0.1"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 发送按钮样式 -->
+        <Style x:Key="SendButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="80"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Background" Value="#2196F3"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1976D2"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter Property="Background" Value="#BDBDBD"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 停止按钮样式（与发送按钮相同尺寸） -->
+        <Style x:Key="StopButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="80"/>
+            <Setter Property="Height" Value="40"/>
+            <Setter Property="Background" Value="#F44336"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#D32F2F"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 文件上传按钮样式 -->
+        <Style x:Key="FileButtonStyle" TargetType="Button">
+            <Setter Property="Width" Value="36"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="6">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E0E0E0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- 代码块样式 - 仿Kimi网页版 -->
+        <Style x:Key="CodeBlockStyle" TargetType="Border">
+            <Setter Property="Background" Value="#F6F8FA"/>
+            <Setter Property="BorderBrush" Value="#E1E4E8"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="Padding" Value="16"/>
+            <Setter Property="Margin" Value="0,8"/>
+        </Style>
+
+        <!-- 代码高亮颜色 -->
+        <SolidColorBrush x:Key="CodeKeywordBrush" Color="#D73A49"/>
+        <SolidColorBrush x:Key="CodeStringBrush" Color="#032F62"/>
+        <SolidColorBrush x:Key="CodeCommentBrush" Color="#6A737D"/>
+        <SolidColorBrush x:Key="CodeNumberBrush" Color="#005CC5"/>
+        <SolidColorBrush x:Key="CodeFunctionBrush" Color="#6F42C1"/>
+        <SolidColorBrush x:Key="CodeTypeBrush" Color="#005CC5"/>
+        <SolidColorBrush x:Key="CodeVariableBrush" Color="#24292E"/>
+        <SolidColorBrush x:Key="CodeOperatorBrush" Color="#D73A49"/>
+        <SolidColorBrush x:Key="CodePunctuationBrush" Color="#24292E"/>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- 顶部标题栏 -->
+        <Border Grid.Row="0" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,0,0,1">
+            <Grid Height="50">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <!-- 左侧标题 -->
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Margin="15,0">
+                    <TextBlock Text="🤖" FontSize="24" VerticalAlignment="Center"/>
+                    <TextBlock Text="🤖 智能对话助手" FontSize="18" FontWeight="Bold" 
+                               VerticalAlignment="Center" Margin="8,0,0,0" Foreground="#1A1A1A"/>
+                </StackPanel>
+                <!-- 中间状态 -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="StatusText" Text="就绪" Foreground="#666" FontSize="12"/>
+                    <ProgressBar x:Name="LoadingProgress" Width="80" Height="3" Margin="10,0,0,0"
+                                 IsIndeterminate="True" Visibility="Collapsed" Foreground="#2196F3"/>
+                </StackPanel>
+                <!-- 右侧控制按钮 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Margin="0,0,10,0" VerticalAlignment="Center">
+                    <Button Content="🌐" ToolTip="打开百度" Margin="0,0,8,0" 
+                            Style="{StaticResource SidebarButtonStyle}" 
+                            Click="OpenBrowserButton_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主内容区 -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="SidebarColumn" Width="50"/>
+                <ColumnDefinition Width="5"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- 侧边栏 -->
+            <Border Grid.Column="0" Background="#FAFAFA" BorderBrush="#E0E0E0" BorderThickness="0,0,1,0"
+                    MouseEnter="Sidebar_MouseEnter" MouseLeave="Sidebar_MouseLeave">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- 收缩状态下的图标按钮 -->
+                    <StackPanel x:Name="CollapsedIconsPanel" Grid.Row="0" Grid.RowSpan="5" 
+                                HorizontalAlignment="Center" Margin="0,10">
+                        <Button Content="🌐" ToolTip="平台/模型厂商" Margin="0,5" 
+                                Style="{StaticResource SidebarButtonStyle}" Click="PlatformIcon_Click"/>
+                        <Button Content="🤖" ToolTip="智能体/模型" Margin="0,5" 
+                                Style="{StaticResource SidebarButtonStyle}" Click="AgentIcon_Click"/>
+                        <Button Content="➕" ToolTip="新会话" Margin="0,5" 
+                                Style="{StaticResource SidebarButtonStyle}" Click="NewSession_Click"/>
+                        <Separator Margin="0,10" Width="30"/>
+                        <ListBox x:Name="CollapsedSessionList" BorderThickness="0" Background="Transparent"
+                                 MaxHeight="400" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="💬" ToolTip="{Binding Title}" Margin="0,2"
+                                            Style="{StaticResource SidebarButtonStyle}" 
+                                            Tag="{Binding Id}"
+                                            Click="CollapsedSessionButton_Click"/>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+
+                    <!-- 展开状态下的内容 -->
+                    <StackPanel x:Name="ExpandedContentPanel" Grid.Row="0" Grid.RowSpan="5" 
+                                Visibility="Collapsed" Margin="0,10">
+                        <!-- 平台选择 -->
+                        <StackPanel Margin="12,0,12,10">
+                            <TextBlock Text="🌐 平台/模型厂商" FontSize="11" Foreground="#666" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="PlatformComboBox" 
+                                      SelectionChanged="PlatformComboBox_SelectionChanged"
+                                      Padding="8,5" FontSize="12" BorderBrush="#E0E0E0"/>
+                        </StackPanel>
+
+                        <!-- 智能体选择 -->
+                        <StackPanel Margin="12,0,12,10">
+                            <TextBlock Text="🤖 智能体/模型" FontSize="11" Foreground="#666" Margin="0,0,0,4"/>
+                            <ComboBox x:Name="AgentComboBox" 
+                                      SelectionChanged="AgentComboBox_SelectionChanged"
+                                      Padding="8,5" FontSize="12" BorderBrush="#E0E0E0"/>
+                        </StackPanel>
+
+                        <!-- 新会话按钮 -->
+                        <Button Content="➕ 新会话" Click="NewSession_Click"
+                                Style="{StaticResource NewSessionButtonStyle}" Margin="12,0,12,10"/>
+
+                        <!-- 分隔线 -->
+                        <Separator Margin="10,5"/>
+
+                        <!-- 会话列表 -->
+                        <ListBox x:Name="SessionListBox" 
+                                 BorderThickness="0" Background="Transparent"
+                                 ItemContainerStyle="{StaticResource SessionItemStyle}"
+                                 SelectionChanged="SessionListBox_SelectionChanged"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto" 
+                                 Margin="0,5,0,0" MaxHeight="350">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Width="210" Background="Transparent"
+                                          PreviewMouseRightButtonDown="SessionItem_PreviewMouseRightButtonDown">
+                                        <Grid.ContextMenu>
+                                            <ContextMenu Opened="SessionContextMenu_Opened" Closed="SessionContextMenu_Closed">
+                                                <MenuItem Header="✏️ 重命名" Click="RenameSessionMenuItem_Click" Tag="{Binding}"/>
+                                                <MenuItem Header="🗑️ 删除" Click="DeleteSessionMenuItem_Click" Tag="{Binding}"/>
+                                                <Separator/>
+                                                <MenuItem Header="📤 导出对话" Click="ExportSessionMenuItem_Click" Tag="{Binding}"/>
+                                            </ContextMenu>
+                                        </Grid.ContextMenu>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="💬" FontSize="14" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                        <!-- 显示模式 -->
+                                        <TextBlock x:Name="TitleTextBlock" Grid.Column="1" Text="{Binding Title}" FontSize="13" VerticalAlignment="Center" 
+                                                   TextTrimming="CharacterEllipsis" MaxWidth="130"/>
+                                        <!-- 编辑模式 -->
+                                        <TextBox x:Name="TitleTextBox" Grid.Column="1" Text="{Binding Title}" FontSize="13" VerticalAlignment="Center"
+                                                 MaxWidth="130" Visibility="Collapsed"
+                                                 KeyDown="TitleTextBox_KeyDown"
+                                                 LostFocus="TitleTextBox_LostFocus"/>
+                                        <Button Grid.Column="2" Content="✕" FontSize="10" 
+                                                Tag="{Binding Id}"
+                                                Click="DeleteSessionButton_Click"
+                                                Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                                Foreground="#999" Padding="4,2" Margin="4,0,0,0"
+                                                Opacity="0" x:Name="DeleteButton">
+                                            <Button.Style>
+                                                <Style TargetType="Button">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="Button">
+                                                                <Border Background="Transparent" CornerRadius="4">
+                                                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Foreground" Value="#F44336"/>
+                                                            <Setter Property="Background" Value="#FFEBEE"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </Grid>
+                                    <DataTemplate.Triggers>
+                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsMouseOver}" Value="True">
+                                            <Setter TargetName="DeleteButton" Property="Opacity" Value="1"/>
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding RelativeSource={RelativeSource AncestorType=ListBoxItem}, Path=IsSelected}" Value="True">
+                                            <Setter TargetName="DeleteButton" Property="Opacity" Value="1"/>
+                                        </DataTrigger>
+                                    </DataTemplate.Triggers>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+
+                        <!-- 水印 -->
+                        <TextBlock Text="Designed by HeJun" 
+                                   HorizontalAlignment="Center"
+                                   FontSize="10" 
+                                   FontStyle="Italic"
+                                   Foreground="#AAAAAA"
+                                   Opacity="0.6"
+                                   Margin="0,10,0,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- 分隔条 -->
+            <GridSplitter Grid.Column="1" Width="5" HorizontalAlignment="Stretch" 
+                          Background="Transparent" ShowsPreview="True"/>
+
+            <!-- 主区域 -->
+            <Grid Grid.Column="2">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- 对话显示区域 -->
+                <Border Grid.Row="0" Background="#F5F7FA">
+                    <ScrollViewer x:Name="ChatScrollViewer" VerticalScrollBarVisibility="Auto" Padding="20">
+                        <StackPanel x:Name="ChatPanel"/>
+                    </ScrollViewer>
+                </Border>
+
+                <!-- 底部输入区域 -->
+                <Border Grid.Row="1" Background="White" BorderBrush="#E0E0E0" BorderThickness="0,1,0,0" Padding="15">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- 已上传文件显示 -->
+                        <StackPanel x:Name="UploadedFilePanel" Grid.Row="0" Orientation="Horizontal" 
+                                    Visibility="Collapsed" Margin="0,0,0,8">
+                            <Border Background="#E8F5E9" CornerRadius="4" Padding="8,4">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="📄" FontSize="14" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="UploadedFileName" FontSize="12" VerticalAlignment="Center" 
+                                               Margin="4,0,8,0" Foreground="#2E7D32"/>
+                                    <Button x:Name="RemoveFileButton" Content="✕" FontSize="10"
+                                            Background="Transparent" BorderThickness="0" Cursor="Hand"
+                                            Click="RemoveFileButton_Click" Foreground="#666"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+
+                        <!-- 输入框和按钮 -->
+                        <Grid Grid.Row="1">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- 文件上传按钮 -->
+                            <Button x:Name="UploadFileButton" Grid.Column="0" Content="📎" 
+                                    Click="UploadFileButton_Click"
+                                    Style="{StaticResource FileButtonStyle}" 
+                                    ToolTip="上传文件"/>
+
+                            <!-- 输入框 -->
+                            <Border Grid.Column="1" Background="#F5F5F5" CornerRadius="6" Margin="8,0">
+                                <TextBox x:Name="InputTextBox" 
+                                         Height="50" FontSize="14" 
+                                         TextWrapping="Wrap" AcceptsReturn="True"
+                                         VerticalContentAlignment="Center"
+                                         Padding="12,0" Background="Transparent"
+                                         BorderThickness="0"
+                                         KeyDown="InputTextBox_KeyDown"
+                                         Text="请输入您的问题..."
+                                         Foreground="#999"
+                                         GotFocus="InputTextBox_GotFocus"
+                                         LostFocus="InputTextBox_LostFocus"/>
+                            </Border>
+
+                            <!-- 发送/停止按钮（动态切换） -->
+                            <Button x:Name="SendButton" Grid.Column="2" Content="发送" 
+                                    Click="SendButton_Click"
+                                    Style="{StaticResource SendButtonStyle}"/>
+                        </Grid>
+                    </Grid>
+                </Border>
+
+                <!-- 右侧悬浮功能按钮 -->
+                <StackPanel Grid.Row="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" 
+                            Margin="0,0,20,80" Orientation="Vertical">
+                    <Button Content="👁️" Click="PreviewButton_Click" 
+                            Style="{StaticResource SidebarButtonStyle}" 
+                            ToolTip="预览可视化内容" Margin="0,0,0,8"/>
+                    <Button Content="⚙️" Click="ConfigButton_Click" 
+                            Style="{StaticResource SidebarButtonStyle}" 
+                            ToolTip="配置管理" Margin="0,0,0,8"/>
+
+                    <Button Content="🗑️" Click="ClearChat_Click" 
+                            Style="{StaticResource SidebarButtonStyle}" 
+                            ToolTip="清空对话"/>
+                </StackPanel>
+
+
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

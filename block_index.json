@@ -1,0 +1,34 @@
+{
+  "blocks": [
+    {
+      "id": "POWER_12TO33_MP1584EN",
+      "name": "12V转3.3V电源模块MP1584EN",
+      "version": "1.0.0",
+      "download_url": "https://github.com/Hejun1998/cadence-block-library/raw/main/POWER_MODULES/",
+      "files": [
+        "POWER_12TO33_MP1584EN.dsn",
+        "POWER_12TO33_MP1584EN_block.json",
+        "POWER_12TO33_MP1584EN_card.html"
+      ],
+      "size": "4.2MB",
+      "pins": {
+        "output": ["VOUT_33V", "GND_OUT"]
+      }
+    },
+    {
+      "id": "33USER_ZB25VQ32BTIG",
+      "name": "3.3V用户模块ZB25VQ32BTIG",
+      "version": "1.0.0",
+      "download_url": "https://github.com/Hejun1998/cadence-block-library/raw/main/USER_MODULES/",
+      "files": [
+        "33USER_ZB25VQ32BTIG.dsn",
+        "33USER_ZB25VQ32BTIG_block.json",
+        "33USER_ZB25VQ32BTIG_card.html"
+      ],
+      "size": "3.8MB",
+      "pins": {
+        "input": ["VCC_33V", "GND_IN"],
+      }
+    }
+  ]
+}
