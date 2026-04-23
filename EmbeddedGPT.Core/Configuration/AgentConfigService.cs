@@ -92,6 +92,7 @@ public class AgentConfigService : IAgentConfigService
                         CosBucket = "lke-realtime-1251316161",
                         Region = "ap-guangzhou"
                     },
+                    AuthType = "AppKey",
                     Agents = new List<AgentConfig>
                     {
                         new()
@@ -99,6 +100,25 @@ public class AgentConfigService : IAgentConfigService
                             AgentName = "默认智能体",
                             AppKey = "",
                             Description = "腾讯云LKE默认智能体应用"
+                        }
+                    }
+                },
+                new()
+                {
+                    PlatformName = "内部 MaaS",
+                    BaseEndpoint = "http://maas.teg.cn",
+                    AuthType = "Token",
+                    AuthEndpoint = "http://maas.teg.cn/gateway/1/auth/login",
+                    Domain = "LOCAL",
+                    TenantId = "bco-ai",
+                    Agents = new List<AgentConfig>
+                    {
+                        new()
+                        {
+                            AgentName = "默认 MaaS 智能体",
+                            AppKey = "",
+                            AgentId = "",
+                            Description = "内部 MaaS 平台默认智能体"
                         }
                     }
                 }

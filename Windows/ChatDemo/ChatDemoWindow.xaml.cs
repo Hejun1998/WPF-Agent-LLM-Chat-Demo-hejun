@@ -36,6 +36,7 @@ using EmbeddedGPT.Core.Chat.Helpers;
 using EmbeddedGPT.Core.FileUpload;
 using EmbeddedGPT.Core.Configuration;
 using EmbeddedGPT.Core.Preview;
+using EmbeddedGPT.Core.Helpers;
 
 namespace EmbeddedGPT.Windows.ChatDemo
 {
@@ -997,6 +998,50 @@ namespace EmbeddedGPT.Windows.ChatDemo
             if (string.IsNullOrEmpty(userMessage))
                 return;
 
+            // 【日志】记录发送消息
+            FileLogger.Info("========================================");
+            FileLogger.Info($"[发送] 用户消息: {userMessage}");
+            
+            var chatType = _unifiedChatService.GetCurrentChatType();
+            var chatName = _unifiedChatService.GetCurrentChatName();
+            FileLogger.Info($"[发送] 对话类型: {chatType}");
+            FileLogger.Info($"[发送] 对话对象: {chatName}");
+            
+            // 获取当前平台和智能体信息
+            var platform = _configService.GetCurrentPlatform();
+            var agent = _configService.GetCurrentAgent();
+            
+            if (platform != null)
+            {
+                FileLogger.Info($"[发送] 平台信息:");
+                FileLogger.Info($"  - 平台名称: {platform.PlatformName}");
+                FileLogger.Info($"  - 基础端点: {platform.BaseEndpoint}");
+                FileLogger.Info($"  - 认证类型: {platform.AuthType}");
+                
+                if (platform.AuthType == "Token")
+                {
+                    FileLogger.Info($"  - 认证端点: {platform.AuthEndpoint}");
+                    FileLogger.Info($"  - 用户名: {platform.Username}");
+                    FileLogger.Info($"  - Domain: {platform.Domain}");
+                    FileLogger.Info($"  - TenantId: {platform.TenantId}");
+                }
+                
+                if (platform.Endpoints != null)
+                {
+                    FileLogger.Info($"  - ChatEndpoint: {platform.Endpoints.ChatEndpoint}");
+                }
+            }
+            
+            if (agent != null)
+            {
+                FileLogger.Info($"[发送] 智能体信息:");
+                FileLogger.Info($"  - 智能体名称: {agent.AgentName}");
+                FileLogger.Info($"  - AppKey: {agent.AppKey}");
+                FileLogger.Info($"  - AgentId: {agent.AgentId}");
+            }
+            
+            FileLogger.Info("========================================");
+
             // 【重置】清空累加器，准备接收新的 AI 回复
             _currentAiContent = "";
             _currentMarkdownViewer = null;  // 确保下次会创建新的消息框
@@ -1064,26 +1109,29 @@ namespace EmbeddedGPT.Windows.ChatDemo
             }
             catch (OperationCanceledException)
             {
+                FileLogger.Warn("[发送] 用户取消请求");
                 AddDebugLog("用户取消请求");
                 await Dispatcher.InvokeAsync(() =>
                 {
-                    // 【关键】只清除 viewer 和显示停止消息，不清除 _isAIProcessing
-                    // _isAIProcessing 要等 ResponseCompleted 才清除
-                    _currentMarkdownViewer = null;
-                    UpdateMarkdownContent("[用户已停止生成]");
+                    // 【修改】清除 AI 处理状态，恢复按钮为发送状态
+                    _isAIProcessing = false;
+                    SendButton.Content = "发送";
+                    SendButton.Style = FindResource("SendButtonStyle") as Style;
+                    SendButton.ToolTip = "点击停止 AI 生成";
+                    SendButton.IsEnabled = true;  // 【重要】重新启用按钮
                     
                     StatusText.Text = "已停止";
                     LoadingProgress.Visibility = Visibility.Collapsed;
                     
-                    // 【关键】保持按钮为停止状态，直到 ResponseCompleted
-                    SendButton.Content = "⏹ 停止";
-                    SendButton.Style = FindResource("StopButtonStyle") as Style;
-                    SendButton.ToolTip = "已停止";
-                    SendButton.IsEnabled = true;
+                    // 【关键】清除 viewer，防止后续消息继续更新 UI
+                    _currentMarkdownViewer = null;
+                    UpdateMarkdownContent("[用户已停止生成]");
                 });
             }
             catch (Exception ex)
             {
+                FileLogger.Error($"[发送] 问答异常: {ex.Message}");
+                FileLogger.Error($"[发送] 堆栈跟踪: {ex.StackTrace}");
                 AddDebugLog($"问答异常：{ex.Message}");
                 await Dispatcher.InvokeAsync(() =>
                 {
@@ -1100,9 +1148,19 @@ namespace EmbeddedGPT.Windows.ChatDemo
             }
             finally
             {
-                // 【关键】不在这里处理按钮状态
-                // 按钮状态由 catch 块和 ResponseCompleted 事件管理
                 await Task.Delay(300);
+                await Dispatcher.InvokeAsync(() =>
+                {
+                    // 【修改】清除 AI 处理状态，恢复按钮为发送状态
+                    _isAIProcessing = false;
+                    SendButton.Content = "发送";
+                    SendButton.Style = FindResource("SendButtonStyle") as Style;
+                    SendButton.ToolTip = "点击发送消息";
+                    SendButton.IsEnabled = true;  // 【重要】重新启用按钮
+                    
+                    LoadingProgress.Visibility = Visibility.Collapsed;
+                    StatusText.Text = _unifiedChatService.GetCurrentChatName();
+                });
             }
         }
         // ========== 【修改结束】 ==========
@@ -1236,10 +1294,10 @@ namespace EmbeddedGPT.Windows.ChatDemo
         {
             try
             {
-                // 使用默认浏览器打开百度
+                // 使用默认浏览器打开github
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "https://www.baidu.com",
+                    FileName = "https://github.com/Hejun1998/",
                     UseShellExecute = true
                 });
             }

@@ -14,9 +14,10 @@ public class UnifiedChatService : IDisposable
 {
     private readonly IAgentConfigService _configService;
     private readonly IChatClient _agentClient;
+    private readonly IChatClient _maasAgentClient;
     private readonly IModelClient _modelClient;
     private bool _disposed;
-    
+
     // 【新增】模型对话内容累加器 - 在 Service 层统一处理流式
     private StringBuilder _modelContentBuilder = new();
 
@@ -44,10 +45,12 @@ public class UnifiedChatService : IDisposable
     {
         _configService = configService;
         _agentClient = new ChatClient();
+        _maasAgentClient = new MaasAgentClient();
         _modelClient = new ModelClient();
 
         SubscribeToAgentEvents();
         SubscribeToModelEvents();
+        SubscribeToMaasAgentEvents();
     }
 
     private void SubscribeToAgentEvents()
@@ -64,12 +67,51 @@ public class UnifiedChatService : IDisposable
 
     private void SubscribeToModelEvents()
     {
-        _modelClient.MessageReceived += (s, e) => 
+        _modelClient.MessageReceived += (s, e) =>
         {
             // 【关键】模型：在 Service 层累加增量内容，对外发送完整内容
             _modelContentBuilder.Append(e.Content);
-            
+
             System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] Model 增量：{e.Content.Length}字符，累计：{_modelContentBuilder.Length}字符");
+
+            // 发送累加后的完整内容（和智能体保持一致的行为）
+            MessageReceived?.Invoke(this, new ChatMessageEventArgs
+            {
+                Content = _modelContentBuilder.ToString(),
+                IsFinal = e.IsFinal,
+                RecordId = e.RecordId,
+                SessionId = e.SessionId
+            });
+
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 已转发完整内容：{_modelContentBuilder.Length}字符");
+        };
+        _modelClient.ErrorOccurred += (s, e) =>
+        {
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 Model 的 ErrorOccurred 事件");
+            ErrorOccurred?.Invoke(s, e);
+        };
+        _modelClient.ResponseCompleted += (s, e) =>
+        {
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 Model 的 ResponseCompleted 事件");
+
+            // 【重要】完成后清空累加器，为下次对话做准备
+            _modelContentBuilder.Clear();
+
+            ResponseCompleted?.Invoke(s, e);
+        };
+    }
+
+    /// <summary>
+    /// 订阅 MaaS 客户端事件
+    /// </summary>
+    private void SubscribeToMaasAgentEvents()
+    {
+        _maasAgentClient.MessageReceived += (s, e) => 
+        {
+            // MaaS 平台：在 Service 层累加增量内容，对外发送完整内容
+            _modelContentBuilder.Append(e.Content);
+            
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] MaaS 增量：{e.Content.Length}字符，累计：{_modelContentBuilder.Length}字符");
             
             // 发送累加后的完整内容（和智能体保持一致的行为）
             MessageReceived?.Invoke(this, new ChatMessageEventArgs
@@ -80,18 +122,18 @@ public class UnifiedChatService : IDisposable
                 SessionId = e.SessionId
             });
             
-            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 已转发完整内容：{_modelContentBuilder.Length}字符");
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 已转发 MaaS 完整内容：{_modelContentBuilder.Length}字符");
         };
-        _modelClient.ErrorOccurred += (s, e) => 
+        _maasAgentClient.ErrorOccurred += (s, e) => 
         {
-            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 Model 的 ErrorOccurred 事件");
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 MaaS 的 ErrorOccurred 事件");
             ErrorOccurred?.Invoke(s, e);
         };
-        _modelClient.ResponseCompleted += (s, e) => 
+        _maasAgentClient.ResponseCompleted += (s, e) => 
         {
-            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 Model 的 ResponseCompleted 事件");
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 收到 MaaS 的 ResponseCompleted 事件");
             
-            // 【重要】完成后清空累加器，为下次对话做准备
+            // 完成后清空累加器
             _modelContentBuilder.Clear();
             
             ResponseCompleted?.Invoke(s, e);
@@ -154,10 +196,39 @@ public class UnifiedChatService : IDisposable
             : "/v1/qbot/chat/sse";
         string apiUrl = baseUrl + chatEndpoint;
 
-        await _agentClient.SendMessageAsync(
+        // AuthType == "Token" 使用 MaaS 客户端，否则使用 LKE 客户端
+        IChatClient selectedClient = platform.AuthType == "Token"
+            ? _maasAgentClient
+            : _agentClient;
+
+        System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 选择客户端：{selectedClient.GetType().Name}");
+
+        // 如果是 MaaS 客户端，需要设置认证信息
+        if (selectedClient == _maasAgentClient && _maasAgentClient is MaasAgentClient maasClient)
+        {
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 设置 MaaS 认证信息");
+            System.Diagnostics.Debug.WriteLine($"  - AuthEndpoint: {platform.AuthEndpoint}");
+            System.Diagnostics.Debug.WriteLine($"  - Username: {platform.Username}");
+            System.Diagnostics.Debug.WriteLine($"  - Domain: {platform.Domain}");
+            System.Diagnostics.Debug.WriteLine($"  - TenantId: {platform.TenantId}");
+
+            maasClient.SetAuthInfo(
+                platform.AuthEndpoint ?? "",
+                platform.Username ?? "",
+                platform.Password ?? "",
+                platform.Domain ?? "LOCAL",
+                platform.TenantId ?? "bco-ai");
+        }
+
+        // 传递 agentId 或 appKey（MaaS 平台使用 agentId，LKE 平台使用 appKey）
+        var credential = selectedClient == _maasAgentClient
+            ? (agent.AgentId ?? agent.AppKey)  // MaaS 优先使用 AgentId
+            : agent.AppKey;                     // LKE 使用 AppKey
+
+        await selectedClient.SendMessageAsync(
             message,
             apiUrl,
-            agent.AppKey,
+            credential,
             sessionId,
             visitorBizId,
             requestId,
@@ -199,14 +270,16 @@ public class UnifiedChatService : IDisposable
     /// </summary>
     private string GetModelApiUrl(ModelProvider provider, ModelConfig model)
     {
-        // 直接使用模型的 URL
+        // 直接使用模型的 URL（支持 Local Config 等自定义配置）
         if (!string.IsNullOrEmpty(model.Url))
         {
-            return model.Url.TrimEnd('/');
+            var url = model.Url.TrimEnd('/');
+            System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 使用自定义模型 URL: {url}");
+            return url;
         }
-        
+
         // 预定义厂商使用固定的 URL
-        return provider.ProviderName switch
+        var defaultUrl = provider.ProviderName switch
         {
             PredefinedProviders.KIMI => "https://api.moonshot.cn/v1/chat/completions",
             PredefinedProviders.DEEPSEEK => "https://api.deepseek.com/v1/chat/completions",
@@ -227,6 +300,9 @@ public class UnifiedChatService : IDisposable
             PredefinedProviders.PERPLEXITY => "https://api.perplexity.ai/chat/completions",
             _ => "https://api.openai.com/v1/chat/completions"
         };
+
+        System.Diagnostics.Debug.WriteLine($"[UnifiedChatService] 使用预定义厂商 URL: {provider.ProviderName} -> {defaultUrl}");
+        return defaultUrl;
     }
 
     /// <summary>
@@ -235,6 +311,7 @@ public class UnifiedChatService : IDisposable
     public Task StopAsync()
     {
         _agentClient.StopAsync();
+        _maasAgentClient.StopAsync();
         _modelClient.StopAsync();
         return Task.CompletedTask;
     }
@@ -291,6 +368,7 @@ public class UnifiedChatService : IDisposable
         if (_disposed) return;
 
         _agentClient.Dispose();
+        _maasAgentClient.Dispose();  // 释放 MaaS 客户端
         _modelClient.Dispose();
         _disposed = true;
         GC.SuppressFinalize(this);

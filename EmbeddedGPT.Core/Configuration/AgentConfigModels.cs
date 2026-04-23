@@ -8,6 +8,11 @@ public class AgentConfig
     public string AgentName { get; set; } = "";
     public string AppKey { get; set; } = "";
     public string Description { get; set; } = "";
+
+    /// <summary>
+    /// 智能体 ID（可选，用于 MaaS 平台）
+    /// </summary>
+    public string AgentId { get; set; } = "";
 }
 
 /// <summary>
@@ -72,6 +77,38 @@ public class AgentPlatform
     /// BotBizId（可选，平台级别配置）
     /// </summary>
     public string BotBizId { get; set; } = "";
+
+    /// <summary>
+    /// 认证方式类型（可选，用于区分不同平台的认证方式）
+    /// "AppKey": 直接使用 AppKey 认证（如腾讯云 LKE）
+    /// "Token": 需要先获取 Token（如 MaaS 平台）
+    /// </summary>
+    public string AuthType { get; set; } = "AppKey";
+
+    /// <summary>
+    /// 认证接口地址（可选，用于 Token 认证方式）
+    /// </summary>
+    public string AuthEndpoint { get; set; } = "";
+
+    /// <summary>
+    /// 用户名（可选，用于 Token 认证）
+    /// </summary>
+    public string Username { get; set; } = "";
+
+    /// <summary>
+    /// 密码（可选，用于 Token 认证）
+    /// </summary>
+    public string Password { get; set; } = "";
+
+    /// <summary>
+    /// 认证域（可选，默认 LOCAL）
+    /// </summary>
+    public string Domain { get; set; } = "LOCAL";
+
+    /// <summary>
+    /// 租户 ID（可选，默认 bco-ai）
+    /// </summary>
+    public string TenantId { get; set; } = "bco-ai";
 
     public List<AgentConfig> Agents { get; set; } = new();
 }

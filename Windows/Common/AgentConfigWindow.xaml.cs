@@ -3,6 +3,7 @@ using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using EmbeddedGPT.Core.Configuration;
+using EmbeddedGPT.Core.Helpers;
 
 namespace EmbeddedGPT.Windows.Common
 {
@@ -65,6 +66,7 @@ namespace EmbeddedGPT.Windows.Common
             {
                 try
                 {
+                    // 【修复】无论 Token 还是 AppKey 认证，都保存 API 端点信息
                     var endpoints = new PlatformEndpoints
                     {
                         ChatEndpoint = dialog.ChatEndpoint,
@@ -74,9 +76,45 @@ namespace EmbeddedGPT.Windows.Common
                         Region = dialog.Region
                     };
 
-                    _configService.AddPlatform(dialog.PlatformName, dialog.BaseEndpoint, endpoints);
-                    _config = _configService.GetConfiguration();
-                    RefreshPlatformList();
+                    if (dialog.AuthType == "Token")
+                    {
+                        // MaaS 平台配置
+                        FileLogger.Info($"[配置] 添加 MaaS 平台: {dialog.PlatformName}");
+                        FileLogger.Info($"  - BaseEndpoint: {dialog.BaseEndpoint}");
+                        FileLogger.Info($"  - AuthEndpoint: {dialog.AuthEndpoint}");
+                        FileLogger.Info($"  - Username: {dialog.Username}");
+                        FileLogger.Info($"  - Domain: {dialog.Domain}");
+                        FileLogger.Info($"  - TenantId: {dialog.TenantId}");
+                        FileLogger.Info($"  - ChatEndpoint: {dialog.ChatEndpoint}");
+                        
+                        var maasPlatform = new AgentPlatform
+                        {
+                            PlatformName = dialog.PlatformName,
+                            BaseEndpoint = dialog.BaseEndpoint,
+                            AuthType = "Token",
+                            AuthEndpoint = dialog.AuthEndpoint,
+                            Username = dialog.Username,
+                            Password = dialog.Password,
+                            Domain = dialog.Domain,
+                            TenantId = dialog.TenantId,
+                            Endpoints = endpoints,  // 【修复】保存 API 端点
+                            Agents = new List<AgentConfig>()
+                        };
+
+                        _config.Platforms.Add(maasPlatform);
+                        _configService.SaveConfiguration(_config);
+                        _config = _configService.GetConfiguration();
+                        RefreshPlatformList();
+                        
+                        FileLogger.Info($"[配置] MaaS 平台添加成功");
+                    }
+                    else
+                    {
+                        // LKE 平台配置
+                        _configService.AddPlatform(dialog.PlatformName, dialog.BaseEndpoint, endpoints);
+                        _config = _configService.GetConfiguration();
+                        RefreshPlatformList();
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -99,6 +137,8 @@ namespace EmbeddedGPT.Windows.Common
                 // 更新平台信息
                 platform.PlatformName = dialog.PlatformName;
                 platform.BaseEndpoint = dialog.BaseEndpoint;
+
+                // 【修复】无论认证类型，都保存 API 端点
                 platform.Endpoints = new PlatformEndpoints
                 {
                     ChatEndpoint = dialog.ChatEndpoint,
@@ -107,6 +147,31 @@ namespace EmbeddedGPT.Windows.Common
                     CosBucket = dialog.CosBucket,
                     Region = dialog.Region
                 };
+
+                // 根据认证类型更新配置
+                if (dialog.AuthType == "Token")
+                {
+                    // MaaS 平台配置
+                    platform.AuthType = "Token";
+                    platform.AuthEndpoint = dialog.AuthEndpoint;
+                    platform.Username = dialog.Username;
+                    platform.Password = dialog.Password;
+                    platform.Domain = dialog.Domain;
+                    platform.TenantId = dialog.TenantId;
+                    
+                    // 【调试日志】记录密码长度（不记录实际密码）
+                    FileLogger.Info($"[配置] 保存 MaaS 平台配置");
+                    FileLogger.Info($"  - Password 长度: {dialog.Password?.Length ?? 0}");
+                    FileLogger.Info($"  - Password 是否为空: {string.IsNullOrEmpty(dialog.Password)}");
+                }
+                else
+                {
+                    // LKE 平台配置
+                    platform.AuthType = "AppKey";
+                    platform.AuthEndpoint = "";
+                    platform.Username = "";
+                    platform.Password = "";
+                }
 
                 _configService.SaveConfiguration(_config);
                 _config = _configService.GetConfiguration();
@@ -143,23 +208,39 @@ namespace EmbeddedGPT.Windows.Common
                 return;
             }
 
+            var platformName = PlatformListBox.SelectedItem.ToString();
+            _config = _configService.GetConfiguration();
+            var platform = _config.Platforms.FirstOrDefault(p => p.PlatformName == platformName);
+            if (platform == null) return;
+
+            // 对于 MaaS 平台，提供默认的 AgentId 和 AppKey 字段
             var dialog = new AgentEditDialog();
             if (dialog.ShowDialog() == true)
             {
                 try
                 {
+                    FileLogger.Info($"[配置] 添加智能体: {dialog.AgentName}");
+                    FileLogger.Info($"  - 所属平台: {platformName}");
+                    FileLogger.Info($"  - AppKey: {dialog.AppKey}");
+                    FileLogger.Info($"  - AgentId: {dialog.AgentId}");
+                    
                     var agent = new AgentConfig
                     {
                         AgentName = dialog.AgentName,
                         AppKey = dialog.AppKey,
-                        Description = dialog.Description
+                        Description = dialog.Description,
+                        // 对于 MaaS 平台，AgentId 是可选的
+                        AgentId = platform.AuthType == "Token" ? dialog.AgentId ?? "" : ""
                     };
-                    _configService.AddAgent(PlatformListBox.SelectedItem.ToString(), agent);
+                    _configService.AddAgent(platformName, agent);
                     _config = _configService.GetConfiguration();
-                    RefreshAgentList(PlatformListBox.SelectedItem.ToString());
+                    RefreshAgentList(platformName);
+                    
+                    FileLogger.Info($"[配置] 智能体添加成功");
                 }
                 catch (Exception ex)
                 {
+                    FileLogger.Error($"[配置] 智能体添加失败: {ex.Message}");
                     MessageBox.Show(ex.Message, "错误", MessageBoxButton.OK, MessageBoxImage.Error);
                 }
             }
@@ -175,14 +256,26 @@ namespace EmbeddedGPT.Windows.Common
             var dialog = new AgentEditDialog(agent);
             if (dialog.ShowDialog() == true)
             {
+                FileLogger.Info($"[配置] 编辑智能体: {agent.AgentName} -> {dialog.AgentName}");
+                
                 // 更新智能体信息
                 agent.AgentName = dialog.AgentName;
                 agent.AppKey = dialog.AppKey;
                 agent.Description = dialog.Description;
+                
+                // 【修复】更新 AgentId（MaaS 平台需要）
+                var platform = _config.Platforms.FirstOrDefault(p => p.PlatformName == platformName);
+                if (platform != null && platform.AuthType == "Token")
+                {
+                    agent.AgentId = dialog.AgentId ?? "";
+                    FileLogger.Info($"  - AgentId: {agent.AgentId}");
+                }
 
                 _configService.SaveConfiguration(_config);
                 _config = _configService.GetConfiguration();
                 RefreshAgentList(platformName);
+                
+                FileLogger.Info($"[配置] 智能体更新成功");
 
                 // 重新选中
                 var updatedAgent = _config.Platforms

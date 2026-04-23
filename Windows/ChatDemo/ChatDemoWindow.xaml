@@ -479,7 +479,7 @@
                             <!-- 发送/停止按钮（动态切换） -->
                             <Button x:Name="SendButton" Grid.Column="2" Content="发送" 
                                     Click="SendButton_Click"
-                                    Style="{StaticResource SendButtonStyle}"/>
+                                    Style="{StaticResource SendButtonStyle}" Height="40" Margin="0,0,0,5" VerticalAlignment="Bottom"/>
                         </Grid>
                     </Grid>
                 </Border>

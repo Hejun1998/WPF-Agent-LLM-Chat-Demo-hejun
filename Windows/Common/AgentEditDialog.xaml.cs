@@ -7,6 +7,7 @@ namespace EmbeddedGPT.Windows
     {
         public string AgentName => AgentNameTextBox.Text.Trim();
         public string AppKey => AppKeyTextBox.Text.Trim();
+        public string AgentId => AgentIdTextBox.Text.Trim();
         public string Description => DescriptionTextBox.Text.Trim();
 
         private AgentConfig _existingAgent;
@@ -26,6 +27,7 @@ namespace EmbeddedGPT.Windows
             // 填充现有数据
             AgentNameTextBox.Text = agent.AgentName;
             AppKeyTextBox.Text = agent.AppKey;
+            AgentIdTextBox.Text = agent.AgentId ?? "";
             DescriptionTextBox.Text = agent.Description;
         }
 
